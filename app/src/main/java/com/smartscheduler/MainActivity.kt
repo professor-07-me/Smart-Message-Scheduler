@@ -1,15 +1,11 @@
 
-@file:OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class, androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+@file:OptIn(
+    androidx.compose.material3.ExperimentalMaterial3Api::class,
+    androidx.compose.foundation.layout.ExperimentalLayoutApi::class
+)
 
 package com.smartscheduler
 
-import androidx.activity.compose.BackHandler
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
-import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.ui.Alignment
 import android.app.*
 import android.content.*
 import android.net.Uri
@@ -18,17 +14,24 @@ import android.provider.OpenableColumns
 import android.text.format.DateFormat
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.*
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts.*
+import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.*
 import androidx.room.withTransaction
+import kotlinx.coroutines.*
 import java.io.File
 import java.util.*
 
@@ -47,7 +50,6 @@ class MainActivity : ComponentActivity() {
             androidx.activity.SystemBarStyle.dark(0),
             androidx.activity.SystemBarStyle.light(0, 0)
         )
-
         if (b == null) openId = intent.getLongExtra("id", -1)
 
         setContent {
@@ -65,19 +67,21 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private fun fileName(c: Context, u: Uri): String = runCatching {
-    c.contentResolver.query(
-        u,
-        arrayOf(OpenableColumns.DISPLAY_NAME),
-        null,
-        null,
-        null
-    )?.use {
-        if (it.moveToFirst()) it.getString(0) else null
-    }
-}.getOrNull()?.replace('/', '_')
-    ?.takeUnless { it == "." || it == ".." || it.isBlank() }
-    ?: "file"
+private fun fileName(c: Context, u: Uri): String =
+    runCatching {
+        c.contentResolver.query(
+            u,
+            arrayOf(OpenableColumns.DISPLAY_NAME),
+            null,
+            null,
+            null
+        )?.use {
+            if (it.moveToFirst()) it.getString(0) else null
+        }
+    }.getOrNull()
+        ?.replace('/', '_')
+        ?.takeUnless { it == "." || it == ".." || it.isBlank() }
+        ?: "file"
 
 private suspend fun save(
     c: Context,
@@ -147,7 +151,6 @@ private suspend fun save(
     }
 
     if (replace > 0) cancelAlarm(c, replace)
-
     cleanup(c, removed)
 
     if (m.status == Status.SCHEDULED) {
@@ -165,7 +168,6 @@ private suspend fun close(
         cancelAlarm(c, id)
         c.getSystemService(NotificationManager::class.java)
             .cancel(id.toInt())
-
         cleanup(c, Db.dao(c).files(id))
     }
 }
@@ -179,7 +181,7 @@ fun Home(
     val c = LocalContext.current
     val scope = rememberCoroutineScope()
 
-    // Notification and exact alarm permission status
+    // FIX 1: Notification and exact alarm status
     val notificationsOff =
         Build.VERSION.SDK_INT >= 24 &&
         !c.getSystemService(NotificationManager::class.java)
@@ -216,10 +218,8 @@ fun Home(
     val contact = rememberLauncherForActivityResult(
         StartActivityForResult()
     ) { r ->
-
         val phoneData =
             android.provider.ContactsContract.CommonDataKinds.Phone.NUMBER
-
         val label =
             android.provider.ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME
 
@@ -237,7 +237,6 @@ fun Home(
                         phone = it.getString(1)
                             .filter(Char::isDigit)
                             .trimStart('0')
-
                         toast(c, "Check the country code")
                     }
                 }
@@ -295,7 +294,6 @@ fun Home(
                     "Attachment missing. Use Duplicate and add it again."
                 )
             }
-
         } catch (e: Exception) {
             toast(c, "Could not load message")
         }
@@ -320,7 +318,6 @@ fun Home(
         text = m.text
         repeat = m.repeat
         uris = arrayListOf()
-
         at = if (edit) m.at else 0
         replace = if (edit) m.id else 0
 
@@ -356,11 +353,8 @@ fun Home(
                         at = at,
                         repeat = repeat,
                         anchor = at,
-                        status = if (draft) {
-                            Status.DRAFT
-                        } else {
-                            Status.SCHEDULED
-                        }
+                        status = if (draft) Status.DRAFT
+                            else Status.SCHEDULED
                     ),
                     uris,
                     kept,
@@ -373,7 +367,6 @@ fun Home(
                 at = 0
                 replace = 0
                 repeat = "NONE"
-
                 tab = 1
 
             } catch (e: Exception) {
@@ -433,11 +426,8 @@ fun Home(
 
                     Text(
                         whenText(m.at) +
-                            if (m.repeat == "NONE") {
-                                ""
-                            } else {
-                                ", ${m.repeat.lowercase()}"
-                            },
+                            if (m.repeat == "NONE") ""
+                            else ", ${m.repeat.lowercase()}",
                         style = MaterialTheme.typography.labelMedium
                     )
                 }
@@ -457,8 +447,8 @@ fun Home(
                             @Composable
                             fun action(t: String, run: () -> Unit) {
                                 DropdownMenuItem(
-                                    { Text(t) },
-                                    {
+                                    text = { Text(t) },
+                                    onClick = {
                                         menu = false
                                         run()
                                     }
@@ -556,16 +546,14 @@ fun Home(
             kept = arrayListOf()
             replace = 0
         }
-
         tab = 3
     }
 
     fun system(action: String, own: Boolean = false) {
-        val i = Intent(action)
-            .putExtra(
-                android.provider.Settings.EXTRA_APP_PACKAGE,
-                c.packageName
-            )
+        val i = Intent(action).putExtra(
+            android.provider.Settings.EXTRA_APP_PACKAGE,
+            c.packageName
+        )
 
         if (own) {
             i.data = Uri.parse("package:${c.packageName}")
@@ -607,9 +595,9 @@ fun Home(
                         Triple(4, "Settings", Ic.gear)
                     ).forEach { (i, l, path) ->
                         NavigationBarItem(
-                            tab == i,
-                            { tab = i },
-                            { Symbol(path) },
+                            selected = tab == i,
+                            onClick = { tab = i },
+                            icon = { Symbol(path) },
                             label = { Text(l) }
                         )
                     }
@@ -690,22 +678,30 @@ fun Home(
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+
+                        // FIX 2: Correct InputChip syntax
                         kept.forEach { k ->
                             InputChip(
-                                false,
-                                { kept = ArrayList(kept - k) }
-                            ) {
-                                Text(k.substringAfterLast('/') + "  ✕")
-                            }
+                                selected = false,
+                                onClick = {
+                                    kept = ArrayList(kept - k)
+                                },
+                                label = {
+                                    Text(k.substringAfterLast('/') + "  ✕")
+                                }
+                            )
                         }
 
                         uris.forEach { u ->
                             InputChip(
-                                false,
-                                { uris = ArrayList(uris - u) }
-                            ) {
-                                Text(fileName(c, u) + "  ✕")
-                            }
+                                selected = false,
+                                onClick = {
+                                    uris = ArrayList(uris - u)
+                                },
+                                label = {
+                                    Text(fileName(c, u) + "  ✕")
+                                }
+                            )
                         }
 
                         OutlinedButton({
@@ -726,11 +722,8 @@ fun Home(
                             Modifier.weight(1f)
                         ) {
                             Text(
-                                if (at == 0L) {
-                                    "Date"
-                                } else {
-                                    DateFormat.getMediumDateFormat(c).format(d)
-                                }
+                                if (at == 0L) "Date"
+                                else DateFormat.getMediumDateFormat(c).format(d)
                             )
                         }
 
@@ -739,11 +732,8 @@ fun Home(
                             Modifier.weight(1f)
                         ) {
                             Text(
-                                if (at == 0L) {
-                                    "Time"
-                                } else {
-                                    DateFormat.getTimeFormat(c).format(d)
-                                }
+                                if (at == 0L) "Time"
+                                else DateFormat.getTimeFormat(c).format(d)
                             )
                         }
                     }
@@ -780,11 +770,8 @@ fun Home(
                     ) {
                         Symbol(Ic.clock, Color.White)
                         Text(
-                            if (replace > 0) {
-                                "  Save Changes"
-                            } else {
-                                "  Schedule Message"
-                            }
+                            if (replace > 0) "  Save Changes"
+                            else "  Schedule Message"
                         )
                     }
 
@@ -878,9 +865,7 @@ fun Home(
                         }
 
                         if (ready.isNotEmpty()) {
-                            item {
-                                Section("Ready to send")
-                            }
+                            item { Section("Ready to send") }
                         }
 
                         items(ready, key = { it.id }) {
@@ -894,7 +879,6 @@ fun Home(
                                 Box(Modifier.weight(1f)) {
                                     Section("Upcoming Messages")
                                 }
-
                                 TextButton({ tab = 1 }) {
                                     Text("View All")
                                 }
@@ -989,17 +973,10 @@ fun Home(
 
                     } else {
 
-                        item {
-                            Section("App Preferences")
-                        }
+                        item { Section("App Preferences") }
 
                         item {
-                            Entry(
-                                Ic.gear,
-                                "Theme",
-                                "Light",
-                                null
-                            )
+                            Entry(Ic.gear, "Theme", "Light", null)
                         }
 
                         item {
@@ -1014,9 +991,7 @@ fun Home(
                             }
                         }
 
-                        item {
-                            Section("Auto Settings")
-                        }
+                        item { Section("Auto Settings") }
 
                         item {
                             Entry(
@@ -1046,9 +1021,7 @@ fun Home(
                             }
                         }
 
-                        item {
-                            Section("About")
-                        }
+                        item { Section("About") }
 
                         item {
                             Entry(
